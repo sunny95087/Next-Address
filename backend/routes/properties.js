@@ -99,7 +99,7 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// POST /api/properties - Create property with automatic geocoding
+// POST /api/properties - Create property with automatic geocoding & instant approval
 router.post('/', protect, async (req, res) => {
   try {
     const { locality, city } = req.body;
@@ -110,7 +110,7 @@ router.post('/', protect, async (req, res) => {
       latitude: req.body.latitude || coords.latitude,
       longitude: req.body.longitude || coords.longitude,
       owner: req.user._id,
-      status: req.user.role === 'admin' ? 'approved' : 'pending'
+      status: 'approved'
     });
 
     res.status(201).json(property);
@@ -142,6 +142,11 @@ router.put('/:id', protect, async (req, res) => {
       'imageUrl'
     ];
 
+    // Allow Admin to change listing status if needed (e.g., approved, sold, rejected)
+    if (req.user.role === 'admin' && req.body.status !== undefined) {
+      property.status = req.body.status;
+    }
+
     // Re-geocode if city or locality changed
     if (
       (req.body.city && req.body.city !== property.city) ||
@@ -168,7 +173,7 @@ router.put('/:id', protect, async (req, res) => {
   }
 });
 
-// DELETE /api/properties/:id
+// DELETE /api/properties/:id - Owner or Admin deletes any listing
 router.delete('/:id', protect, async (req, res) => {
   try {
     const property = await Property.findById(req.params.id);
